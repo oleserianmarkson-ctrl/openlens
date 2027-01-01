@@ -4,114 +4,202 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>OpenLens</title>
-<meta name="theme-color" content="#000">
-<script src="https://cdn.tailwindcss.com"></script>
 <style>
-*{box-sizing:border-box}html,body{height:100%;margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
-#feed{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}#feed::-webkit-scrollbar{display:none}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
+#welcome{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 20% 10%,#1d4ed8,transparent 45%),radial-gradient(circle at 85% 90%,#7e22ce,transparent 45%),#050508;display:flex;align-items:center;justify-content:center;padding:28px;text-align:center}
+.wbox{max-width:480px}.lens{width:74px;height:74px;margin:0 auto 22px;border:3px solid #fff;border-radius:50%;display:grid;place-items:center;font-size:30px}
+.brand{letter-spacing:.35em;font-weight:800;font-size:13px}
+h1{font-size:38px;line-height:1.15;margin:24px 0 18px}
+.sub{color:rgba(255,255,255,.8);font-size:16px;line-height:1.65}
+#startBtn{margin-top:34px;width:100%;padding:17px;border:0;border-radius:999px;background:#fff;color:#000;font-size:17px;font-weight:800}
+header{position:fixed;top:0;left:0;right:0;z-index:30;padding:12px 16px 8px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:20px;font-weight:800}.tag{font-size:11px;color:rgba(255,255,255,.7)}
+#cats{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.chip{padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;border:0;font-weight:700;font-size:13px;white-space:nowrap}
+.chip.on{background:#fff;color:#000}
+#feed{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
 .slide{height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;position:relative;background:#111;overflow:hidden}
 .slide iframe,.poster{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
-.slide iframe{z-index:1;pointer-events:none}.poster{z-index:0}
-.shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.3),transparent 30%,transparent 62%,rgba(0,0,0,.75));pointer-events:none;z-index:2}
-.info{position:absolute;left:12px;right:78px;bottom:86px;z-index:3;pointer-events:none;max-width:78%}
-.info h2{font-size:15px;line-height:1.3;font-weight:800;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 4px #000}
-.creator{font-size:13px;font-weight:700;margin-top:5px;text-shadow:0 1px 4px #000}
-.desc{display:none;font-size:13px;line-height:1.45;color:rgba(255,255,255,.92);margin-top:6px;max-height:32dvh;overflow-y:auto;pointer-events:auto;text-shadow:0 1px 4px #000}
+.slide iframe{z-index:1;pointer-events:none}
+.shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.3),transparent 30%,transparent 62%,rgba(0,0,0,.75));z-index:2;pointer-events:none}
+.info{position:absolute;left:12px;right:78px;bottom:86px;z-index:3;max-width:78%}
+.creator{font-size:13px;font-weight:700;text-shadow:0 1px 4px #000}
+.info h2{font-size:15px;line-height:1.3;margin:5px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 4px #000}
+.desc{display:none;font-size:13px;line-height:1.45;max-height:32dvh;overflow-y:auto}
 .desc.open{display:block}
-.readMore{pointer-events:auto;background:none;border:0;color:#fff;font-weight:800;font-size:13px;padding:4px 0;text-shadow:0 1px 4px #000}
+.readMore{background:none;border:0;color:#fff;font-weight:800;padding:4px 0}
 .actions{position:absolute;right:10px;bottom:96px;z-index:4;display:flex;flex-direction:column;gap:16px;text-align:center}
 .act{width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px}
 .act.on{background:#2563eb}.lbl{font-size:10px;font-weight:700;margin-top:3px}
-.chip{padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;border:0;font-weight:700;font-size:13px;white-space:nowrap}
-.chip.on{background:#fff;color:#000}
-.tabbtn{flex:1;background:none;border:0;color:#999;font-weight:700;padding:8px 0;font-size:12px}.tabbtn.on{color:#fff}
-.page{position:fixed;inset:0;background:#0b0b0f;z-index:20;padding:82px 16px 92px;overflow-y:auto;display:none}.page.open{display:block}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(0,0,0,.92);border-top:1px solid rgba(255,255,255,.12);display:flex}
+.tabbtn{flex:1;background:none;border:0;color:#999;font-weight:700;padding:9px 0;font-size:12px}
+.tabbtn.on{color:#fff}
+.page{position:fixed;inset:0;background:#0b0b0f;z-index:20;padding:90px 16px 90px;overflow-y:auto;display:none}
+.page.open{display:block}
 .card{display:flex;gap:12px;background:#17171f;padding:10px;border-radius:16px;margin-bottom:10px;align-items:center;width:100%;text-align:left;color:#fff;border:0}
 .card img{width:96px;height:64px;object-fit:cover;border-radius:10px}
-body.large{font-size:18px}button{cursor:pointer}
-#welcome{position:fixed;inset:0;z-index:100;background:#050508;display:flex;align-items:center;justify-content:center;padding:28px;overflow:hidden;transition:opacity .7s ease,transform .7s ease}
-#welcome.hide{opacity:0;transform:scale(1.04);pointer-events:none}
-.orb{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;animation:drift 9s ease-in-out infinite alternate}
-.orb1{width:320px;height:320px;background:#2563eb;top:-90px;left:-90px}
-.orb2{width:300px;height:300px;background:#9333ea;bottom:-80px;right:-80px;animation-delay:-4s}
-.orb3{width:180px;height:180px;background:#db2777;top:45%;left:55%;opacity:.35}
-@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(45px,35px) scale(1.15)}}
-.wbox{position:relative;z-index:2;max-width:480px;text-align:center}
-.rise{opacity:0;transform:translateY(22px);animation:rise .9s ease forwards}
-@keyframes rise{to{opacity:1;transform:none}}
-.d1{animation-delay:.15s}.d2{animation-delay:.45s}.d3{animation-delay:.85s}.d4{animation-delay:1.2s}
-.lens{width:74px;height:74px;margin:0 auto 22px;border:3px solid #fff;border-radius:50%;display:grid;place-items:center;font-size:30px;animation:pulse 2.6s ease-in-out infinite}
-@keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,255,255,.25)}50%{transform:scale(1.06);box-shadow:0 0 0 18px rgba(255,255,255,0)}}
-#startBtn{margin-top:34px;width:100%;padding:17px;border:0;border-radius:999px;background:#fff;color:#000;font-size:17px;font-weight:800}
+#q{width:100%;padding:16px;border-radius:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:#fff;margin-bottom:16px}
+.center{height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
 </style>
 </head>
 <body>
-<div id="welcome">
-  <div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
-  <div class="wbox">
-    <div class="lens rise">◎</div>
-    <div class="rise d1" style="letter-spacing:.35em;font-weight:800;font-size:13px">OPENLENS</div>
-    <h1 class="rise d2" style="font-size:38px;line-height:1.15;font-weight:900;margin:24px 0 18px">Some moments change you.<br>You just have to see them.</h1>
-    <p class="rise d3" style="color:rgba(255,255,255,.78);font-size:16px;line-height:1.65;margin:0">Welcome to OpenLens. Discover real stories, ideas, and moments from people everywhere. Watch freely, connect genuinely, and share your perspective with the world.</p>
-    <button id="startBtn" class="rise d4">Continue →</button>
-  </div>
-</div>
 
-<header class="fixed top-0 left-0 right-0 z-30">
-<div class="flex justify-between items-center px-4 py-3">
-<div><b class="text-xl">OpenLens</b><div class="text-[11px] text-white/70">See life through another lens</div></div>
-<button id="textBtn" class="chip">A+</button></div>
-<div id="cats" class="flex gap-2 px-4 overflow-x-auto pb-2"></div>
+<div id="welcome"><div class="wbox">
+<div class="lens">&#9673;</div>
+<div class="brand">OPENLENS</div>
+<h1>Some moments change you.<br>You just have to see them.</h1>
+<p class="sub">Welcome to OpenLens. Discover real stories, ideas, and moments from people everywhere. Watch freely, connect genuinely, and share your perspective with the world.</p>
+<button id="startBtn" onclick="enterApp()">Continue &#8594;</button>
+</div></div>
+
+<header>
+<div class="top"><div><div class="logo">OpenLens</div><div class="tag">See life through another lens</div></div>
+<button class="chip" onclick="document.body.style.fontSize=document.body.style.fontSize=='18px'?'':'18px'">A+</button></div>
+<div id="cats"></div>
 </header>
 
 <main id="feed"></main>
 
-<section id="page-following" class="page">
-<h1 class="text-2xl font-extrabold">Following</h1>
-<p class="text-white/60 text-sm mb-4">Creators you follow and videos you saved.</p>
-<div id="followingList"></div></section>
+<section id="page-following" class="page"><h2>Following</h2><p style="color:#aaa">Creators you follow and videos you saved.</p><div id="followingList"></div></section>
 
-<section id="page-search" class="page">
-<h1 class="text-2xl font-extrabold mb-3">Search</h1>
-<input id="q" type="search" placeholder="Search stories, creators, topics..." class="w-full p-4 rounded-2xl bg-white/10 border border-white/15 outline-none mb-4">
+<section id="page-search" class="page"><h2>Search</h2>
+<input id="q" type="search" placeholder="Search stories, creators, topics..." oninput="renderSearch()">
 <div id="searchList"></div></section>
 
-<nav class="fixed bottom-0 left-0 right-0 z-30 bg-black/90 border-t border-white/10">
-<div class="flex max-w-[480px] mx-auto">
-<button class="tabbtn on" data-tab="feed">▶<br>Feed</button>
-<button class="tabbtn" data-tab="following">♥<br>Following</button>
-<button class="tabbtn" data-tab="search">⌕<br>Search</button>
-</div></nav>
+<nav>
+<button class="tabbtn on" data-tab="feed" onclick="showTab('feed')">&#9654;<br>Feed</button>
+<button class="tabbtn" data-tab="following" onclick="showTab('following')">&#9829;<br>Following</button>
+<button class="tabbtn" data-tab="search" onclick="showTab('search')">&#8981;<br>Search</button>
+</nav>
 
 <script>
-let VIDEOS=[],searchResults=[],soundOn=true,cat="All";
-const CATS=["All","Daily Life","Assistive Tech","Advocacy","Invisible Disabilities","Neurodivergent"];
-const QUERIES={"All":"disability accessibility real stories","Daily Life":"disabled daily life vlog","Assistive Tech":"assistive technology accessibility","Advocacy":"disability advocacy","Invisible Disabilities":"invisible disability story","Neurodivergent":"neurodivergent life story"};
-let follows=JSON.parse(localStorage.getItem("ol_follows")||"[]");
-let saved=JSON.parse(localStorage.getItem("ol_saved")||"[]");
-let savedVideos=JSON.parse(localStorage.getItem("ol_saved_videos")||"[]");
-const $=id=>document.getElementById(id);
-const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const decode=s=>{const t=document.createElement("textarea");t.innerHTML=s||"";return t.value};
-function save(){localStorage.setItem("ol_follows",JSON.stringify(follows));localStorage.setItem("ol_saved",JSON.stringify(saved));localStorage.setItem("ol_saved_videos",JSON.stringify(savedVideos))}
+var VIDEOS=[],searchResults=[],cat="All";
+var CATS=["All","Daily Life","Assistive Tech","Advocacy","Invisible Disabilities","Neurodivergent"];
+var QUERIES={"All":"disability accessibility real stories","Daily Life":"disabled daily life vlog","Assistive Tech":"assistive technology accessibility","Advocacy":"disability advocacy","Invisible Disabilities":"invisible disability story","Neurodivergent":"neurodivergent life story"};
+var follows=JSON.parse(localStorage.getItem("ol_follows")||"[]");
+var saved=JSON.parse(localStorage.getItem("ol_saved")||"[]");
+var savedVideos=JSON.parse(localStorage.getItem("ol_saved_videos")||"[]");
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function decode(s){var t=document.createElement("textarea");t.innerHTML=s||"";return t.value}
+function saveAll(){localStorage.setItem("ol_follows",JSON.stringify(follows));localStorage.setItem("ol_saved",JSON.stringify(saved));localStorage.setItem("ol_saved_videos",JSON.stringify(savedVideos))}
 
-async function fetchVideos(query){
-  const res=await fetch(`/api/videos?q=${encodeURIComponent(query)}`);
-  const data=await res.json();
-  return (data.items||[]).filter(it=>it.id&&it.id.videoId).map(it=>({
-    id:it.id.videoId,yt:it.id.videoId,
-    title:decode(it.snippet.title),
-    creator:decode(it.snippet.channelTitle),
-    cat:cat,
-    desc:decode(it.snippet.description||""),
-    thumb:(it.snippet.thumbnails&&(it.snippet.thumbnails.high||it.snippet.thumbnails.medium||it.snippet.thumbnails.default)||{}).url||`https://img.youtube.com/vi/${it.id.videoId}/hqdefault.jpg`
-  }));
+function fetchVideos(query){
+  return fetch("/api/videos?q="+encodeURIComponent(query)).then(function(r){return r.json()}).then(function(data){
+    return (data.items||[]).filter(function(it){return it.id&&it.id.videoId}).map(function(it){
+      var th=it.snippet.thumbnails||{};
+      var pic=(th.high||th.medium||th.default||{}).url||("https://img.youtube.com/vi/"+it.id.videoId+"/hqdefault.jpg");
+      return {id:it.id.videoId,title:decode(it.snippet.title),creator:decode(it.snippet.channelTitle),cat:cat,desc:decode(it.snippet.description||""),thumb:pic};
+    });
+  });
 }
-async function loadVideos(){
-  $("feed").innerHTML=`<div class="slide flex items-center justify-center">Loading videos...</div>`;
-  try{
-    VIDEOS=await fetchVideos(QUERIES[cat]||cat);
+function loadVideos(){
+  $("feed").innerHTML='<div class="slide center">Loading videos...</div>';
+  fetchVideos(QUERIES[cat]||cat).then(function(v){
+    VIDEOS=v;
     if(!VIDEOS.length)throw new Error("empty");
     renderFeed();
-  }catch(e){
-    $("feed").innerHTML=`<div class="slide flex items-center justify-center" style="padding:24px;text-align:center">Videos could not
+  }).catch(function(){
+    $("feed").innerHTML='<div class="slide center">Videos could not load. Check connection and try again.</div>';
+  });
+}
+function renderCats(){
+  $("cats").innerHTML=CATS.map(function(c){return '<button class="chip'+(c===cat?' on':'')+'" onclick="setCat(\''+c+'\')">'+c+'</button>'}).join("");
+}
+function setCat(c){cat=c;renderCats();loadVideos()}
+function makeIframe(v){
+  var f=document.createElement("iframe");
+  f.src="https://www.youtube-nocookie.com/embed/"+v.id+"?autoplay=1&mute=0&playsinline=1&rel=0&controls=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&loop=1&playlist="+v.id;
+  f.allow="autoplay; encrypted-media; picture-in-picture";
+  return f;
+}
+function ytCmd(f,func){if(f&&f.contentWindow)f.contentWindow.postMessage(JSON.stringify({event:"command",func:func,args:""}),"*")}
+function renderFeed(){
+  $("feed").scrollTop=0;
+  $("feed").innerHTML=VIDEOS.map(function(v){
+    return '<article class="slide" data-id="'+v.id+'" onclick="tapSlide(event,this)">'
+    +'<img class="poster" loading="lazy" src="'+esc(v.thumb)+'">'
+    +'<div class="shade"></div>'
+    +'<div class="info"><div class="creator">@'+esc(v.creator)+'</div><h2>'+esc(v.title)+'</h2>'
+    +(v.desc?'<div class="desc">'+esc(v.desc)+'</div><button class="readMore" onclick="toggleDesc(event,this)">Read more</button>':"")
+    +'</div><div class="actions">'
+    +'<div><button class="act'+(follows.indexOf(v.creator)>-1?' on':'')+'" onclick="toggleFollow(event,\''+esc(v.creator).replace(/'/g,"")+'\')">'+(follows.indexOf(v.creator)>-1?"&#10003;":"+")+'</button><div class="lbl">Follow</div></div>'
+    +'<div><button class="act'+(saved.indexOf(v.id)>-1?' on':'')+'" onclick="toggleSave(event,\''+v.id+'\')">&#128278;</button><div class="lbl">Save</div></div>'
+    +'<div><button class="act" onclick="shareApp(event)">&#8599;</button><div class="lbl">Share</div></div>'
+    +'</div></article>';
+  }).join("");
+  observe();
+}
+function tapSlide(e,slide){
+  if(e.target.closest("button")||e.target.closest(".desc"))return;
+  var f=slide.querySelector("iframe");
+  slide.dataset.paused=slide.dataset.paused==="1"?"0":"1";
+  ytCmd(f,slide.dataset.paused==="1"?"pauseVideo":"playVideo");
+}
+function toggleDesc(e,b){e.stopPropagation();var d=b.previousElementSibling;d.classList.toggle("open");b.textContent=d.classList.contains("open")?"Show less":"Read more"}
+function toggleFollow(e,n){e.stopPropagation();follows=follows.indexOf(n)>-1?follows.filter(function(x){return x!==n}):follows.concat([n]);saveAll();renderFeed()}
+function toggleSave(e,id){
+  e.stopPropagation();
+  var v=VIDEOS.filter(function(x){return x.id===id})[0];
+  if(saved.indexOf(id)>-1){saved=saved.filter(function(x){return x!==id});savedVideos=savedVideos.filter(function(x){return x.id!==id})}
+  else{saved=saved.concat([id]);if(v)savedVideos=savedVideos.concat([v])}
+  saveAll();renderFeed();
+}
+function shareApp(e){
+  e.stopPropagation();
+  if(navigator.share)navigator.share({title:"OpenLens",url:location.href});
+  else if(navigator.clipboard)navigator.clipboard.writeText(location.href).then(function(){alert("Link copied")});
+}
+var io;
+function observe(){
+  if(io)io.disconnect();
+  io=new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      var slide=en.target;
+      var v=VIDEOS.filter(function(x){return x.id===slide.dataset.id})[0];
+      if(!v)return;
+      if(en.isIntersecting&&!slide.querySelector("iframe"))slide.prepend(makeIframe(v));
+      if(!en.isIntersecting){var f=slide.querySelector("iframe");if(f)f.remove()}
+    });
+  },{root:$("feed"),threshold:.65});
+  document.querySelectorAll(".slide").forEach(function(s){io.observe(s)});
+}
+function card(v){return '<button class="card" onclick="goVideo(\''+v.id+'\')"><img src="'+esc(v.thumb)+'"><span><b>'+esc(v.title)+'</b><br><small style="color:#aaa">'+esc(v.creator)+'</small></span></button>'}
+function goVideo(id){
+  var all=savedVideos.concat(searchResults);
+  var v=all.filter(function(x){return x.id===id})[0];
+  if(v&&VIDEOS.indexOf(v)===-1)VIDEOS=[v].concat(VIDEOS);
+  showTab("feed");renderFeed();
+}
+function renderFollowing(){
+  $("followingList").innerHTML=savedVideos.length?savedVideos.map(card).join(""):'<p style="color:#aaa">Follow a creator or save a video and it will appear here.</p>';
+}
+var searchTimer;
+function renderSearch(){
+  clearTimeout(searchTimer);
+  var q=$("q").value.trim();
+  if(!q){$("searchList").innerHTML='<p style="color:#aaa">Type to search.</p>';return}
+  $("searchList").innerHTML='<p style="color:#aaa">Searching...</p>';
+  searchTimer=setTimeout(function(){
+    fetchVideos(q).then(function(v){
+      searchResults=v;
+      $("searchList").innerHTML=v.length?v.map(card).join(""):'<p style="color:#aaa">No results found.</p>';
+    }).catch(function(){$("searchList").innerHTML='<p style="color:#aaa">Search failed. Try again.</p>'});
+  },600);
+}
+function showTab(t){
+  document.querySelectorAll(".tabbtn").forEach(function(b){b.classList.toggle("on",b.dataset.tab===t)});
+  $("page-following").classList.toggle("open",t==="following");
+  $("page-search").classList.toggle("open",t==="search");
+  if(t==="following")renderFollowing();
+  if(t==="search")renderSearch();
+}
+function enterApp(){
+  $("welcome").remove();
+  renderCats();
+  loadVideos();
+}
+</script>
+</body>
+</html>
