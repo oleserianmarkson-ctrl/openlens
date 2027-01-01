@@ -8,15 +8,19 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
-#feed{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#feed::-webkit-scrollbar{display:none}
+#feed{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}#feed::-webkit-scrollbar{display:none}
 .slide{height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;position:relative;background:#111;overflow:hidden}
 .slide iframe,.poster{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
-.slide iframe{z-index:1;pointer-events:none}
-.poster{z-index:0}
-.shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.35),transparent 35%,transparent 42%,rgba(0,0,0,.9));pointer-events:none;z-index:2}
-.info{position:absolute;left:14px;right:86px;bottom:94px;z-index:3;pointer-events:none}
-.actions{position:absolute;right:12px;bottom:104px;z-index:4;display:flex;flex-direction:column;gap:18px;text-align:center}
-.act{width:50px;height:50px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:21px}
+.slide iframe{z-index:1;pointer-events:none}.poster{z-index:0}
+.shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.3),transparent 30%,transparent 62%,rgba(0,0,0,.75));pointer-events:none;z-index:2}
+.info{position:absolute;left:12px;right:78px;bottom:86px;z-index:3;pointer-events:none;max-width:78%}
+.info h2{font-size:15px;line-height:1.3;font-weight:800;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 4px #000}
+.creator{font-size:13px;font-weight:700;margin-top:5px;text-shadow:0 1px 4px #000}
+.desc{display:none;font-size:13px;line-height:1.45;color:rgba(255,255,255,.92);margin-top:6px;max-height:32dvh;overflow-y:auto;pointer-events:auto;text-shadow:0 1px 4px #000}
+.desc.open{display:block}
+.readMore{pointer-events:auto;background:none;border:0;color:#fff;font-weight:800;font-size:13px;padding:4px 0;text-shadow:0 1px 4px #000}
+.actions{position:absolute;right:10px;bottom:96px;z-index:4;display:flex;flex-direction:column;gap:16px;text-align:center}
+.act{width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px}
 .act.on{background:#2563eb}.lbl{font-size:10px;font-weight:700;margin-top:3px}
 .chip{padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;border:0;font-weight:700;font-size:13px;white-space:nowrap}
 .chip.on{background:#fff;color:#000}
@@ -39,24 +43,17 @@ body.large{font-size:18px}button{cursor:pointer}
 .lens{width:74px;height:74px;margin:0 auto 22px;border:3px solid #fff;border-radius:50%;display:grid;place-items:center;font-size:30px;animation:pulse 2.6s ease-in-out infinite}
 @keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,255,255,.25)}50%{transform:scale(1.06);box-shadow:0 0 0 18px rgba(255,255,255,0)}}
 #startBtn{margin-top:34px;width:100%;padding:17px;border:0;border-radius:999px;background:#fff;color:#000;font-size:17px;font-weight:800}
-#startBtn:active{transform:scale(.98)}
-.soundHint{position:absolute;top:118px;left:50%;transform:translateX(-50%);z-index:4;background:rgba(0,0,0,.55);padding:7px 13px;border-radius:999px;font-size:12px;font-weight:700;pointer-events:none}
+.soundHint{position:absolute;top:118px;left:50%;transform:translateX(-50%);z-index:4;background:rgba(0,0,0,.6);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:800;pointer-events:none;white-space:nowrap}
 </style>
 </head>
 <body>
-
 <div id="welcome">
   <div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
   <div class="wbox">
     <div class="lens rise">◎</div>
     <div class="rise d1" style="letter-spacing:.35em;font-weight:800;font-size:13px">OPENLENS</div>
-    <h1 class="rise d2" style="font-size:38px;line-height:1.15;font-weight:900;margin:24px 0 18px">
-      Some moments change you.<br>You just have to see them.
-    </h1>
-    <p class="rise d3" style="color:rgba(255,255,255,.78);font-size:16px;line-height:1.65;margin:0">
-      Welcome to OpenLens. Discover real stories, ideas, and moments from people everywhere.
-      Watch freely, connect genuinely, and share your perspective with the world.
-    </p>
+    <h1 class="rise d2" style="font-size:38px;line-height:1.15;font-weight:900;margin:24px 0 18px">Some moments change you.<br>You just have to see them.</h1>
+    <p class="rise d3" style="color:rgba(255,255,255,.78);font-size:16px;line-height:1.65;margin:0">Welcome to OpenLens. Discover real stories, ideas, and moments from people everywhere. Watch freely, connect genuinely, and share your perspective with the world.</p>
     <button id="startBtn" class="rise d4">Continue →</button>
   </div>
 </div>
@@ -77,8 +74,7 @@ body.large{font-size:18px}button{cursor:pointer}
 
 <section id="page-search" class="page">
 <h1 class="text-2xl font-extrabold mb-3">Search</h1>
-<input id="q" type="search" placeholder="Search stories, creators, topics..."
-class="w-full p-4 rounded-2xl bg-white/10 border border-white/15 outline-none mb-4">
+<input id="q" type="search" placeholder="Search stories, creators, topics..." class="w-full p-4 rounded-2xl bg-white/10 border border-white/15 outline-none mb-4">
 <div id="searchList"></div></section>
 
 <nav class="fixed bottom-0 left-0 right-0 z-30 bg-black/90 border-t border-white/10">
@@ -89,12 +85,9 @@ class="w-full p-4 rounded-2xl bg-white/10 border border-white/15 outline-none mb
 </div></nav>
 
 <script>
-let VIDEOS=[];
-let searchResults=[];
-let soundOn=false;
+let VIDEOS=[],searchResults=[],soundOn=false,cat="All";
 const CATS=["All","Daily Life","Assistive Tech","Advocacy","Invisible Disabilities","Neurodivergent"];
 const QUERIES={"All":"disability accessibility real stories","Daily Life":"disabled daily life vlog","Assistive Tech":"assistive technology accessibility","Advocacy":"disability advocacy","Invisible Disabilities":"invisible disability story","Neurodivergent":"neurodivergent life story"};
-let cat="All";
 let follows=JSON.parse(localStorage.getItem("ol_follows")||"[]");
 let saved=JSON.parse(localStorage.getItem("ol_saved")||"[]");
 let savedVideos=JSON.parse(localStorage.getItem("ol_saved_videos")||"[]");
@@ -107,11 +100,11 @@ async function fetchVideos(query){
   const res=await fetch(`/api/videos?q=${encodeURIComponent(query)}`);
   const data=await res.json();
   return (data.items||[]).filter(it=>it.id&&it.id.videoId).map(it=>({
-    id:it.id.videoId, yt:it.id.videoId,
+    id:it.id.videoId,yt:it.id.videoId,
     title:decode(it.snippet.title),
     creator:decode(it.snippet.channelTitle),
     cat:cat,
-    desc:decode(it.snippet.description||"").slice(0,140),
+    desc:decode(it.snippet.description||""),
     thumb:(it.snippet.thumbnails&&(it.snippet.thumbnails.high||it.snippet.thumbnails.medium||it.snippet.thumbnails.default)||{}).url||`https://img.youtube.com/vi/${it.id.videoId}/hqdefault.jpg`
   }));
 }
@@ -120,7 +113,7 @@ async function loadVideos(){
   $("feed").innerHTML=`<div class="slide flex items-center justify-center">Loading videos...</div>`;
   try{
     VIDEOS=await fetchVideos(QUERIES[cat]||cat);
-    if(!VIDEOS.length) throw new Error("empty");
+    if(!VIDEOS.length)throw new Error("empty");
     renderFeed();
   }catch(e){
     $("feed").innerHTML=`<div class="slide flex items-center justify-center" style="padding:24px;text-align:center">Videos could not load. Check connection and try again.</div>`;
@@ -132,9 +125,15 @@ $("cats").innerHTML=CATS.map(c=>`<button class="chip ${c===cat?"on":""}" data-ca
 document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{cat=b.dataset.cat;renderCats();loadVideos()});
 }
 
+function makeIframe(v){
+  const f=document.createElement("iframe");
+  f.src=`https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&mute=${soundOn?0:1}&playsinline=1&rel=0&controls=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&loop=1&playlist=${v.yt}`;
+  f.allow="autoplay; encrypted-media; picture-in-picture";
+  f.allowFullscreen=true;
+  return f;
+}
 function ytCmd(iframe,func){
-  if(iframe&&iframe.contentWindow)
-    iframe.contentWindow.postMessage(JSON.stringify({event:"command",func:func,args:""}),"*");
+  if(iframe&&iframe.contentWindow)iframe.contentWindow.postMessage(JSON.stringify({event:"command",func:func,args:""}),"*");
 }
 
 function renderFeed(){
@@ -145,10 +144,9 @@ $("feed").innerHTML=VIDEOS.map(v=>`
 <div class="shade"></div>
 ${soundOn?"":`<div class="soundHint">🔇 Tap video for sound</div>`}
 <div class="info">
-<div class="text-xs font-bold bg-white text-black inline-block px-2 py-1 rounded-full mb-2">${esc(v.cat)}</div>
-<h2 class="text-xl font-extrabold leading-tight">${esc(v.title)}</h2>
-<p class="text-sm text-white/85 mt-1">${esc(v.desc)}</p>
-<p class="font-bold mt-2">@${esc(v.creator)}</p>
+<div class="creator">@${esc(v.creator)}</div>
+<h2>${esc(v.title)}</h2>
+${v.desc?`<div class="desc">${esc(v.desc)}</div><button class="readMore">Read more</button>`:""}
 </div>
 <div class="actions">
 <div><button class="act ${follows.includes(v.creator)?"on":""}" data-follow="${esc(v.creator)}">${follows.includes(v.creator)?"✓":"+"}</button><div class="lbl">Follow</div></div>
@@ -157,25 +155,35 @@ ${soundOn?"":`<div class="soundHint">🔇 Tap video for sound</div>`}
 </div>
 </article>`).join("")||`<div class="slide flex items-center justify-center">No videos here yet.</div>`;
 
+document.querySelectorAll(".readMore").forEach(b=>b.onclick=e=>{
+  e.stopPropagation();
+  const d=b.previousElementSibling;
+  d.classList.toggle("open");
+  b.textContent=d.classList.contains("open")?"Show less":"Read more";
+});
+
 document.querySelectorAll(".slide").forEach(slide=>{
   slide.onclick=e=>{
-    if(e.target.closest("button"))return;
-    const iframe=slide.querySelector("iframe");
+    if(e.target.closest("button")||e.target.closest(".desc"))return;
+    const v=VIDEOS.find(x=>x.id===slide.dataset.id);
+    let iframe=slide.querySelector("iframe");
     if(!soundOn){
       soundOn=true;
       document.querySelectorAll(".soundHint").forEach(h=>h.remove());
-      ytCmd(iframe,"unMute"); ytCmd(iframe,"playVideo");
+      if(iframe)iframe.remove();
+      slide.prepend(makeIframe(v));
     }else{
       slide.dataset.paused=slide.dataset.paused==="1"?"0":"1";
       ytCmd(iframe,slide.dataset.paused==="1"?"pauseVideo":"playVideo");
     }
   };
 });
+
 document.querySelectorAll("[data-follow]").forEach(b=>b.onclick=()=>{
 const n=b.dataset.follow;
 follows=follows.includes(n)?follows.filter(x=>x!==n):[...follows,n];save();renderFeed();renderFollowing()});
 document.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>{
-const n=b.dataset.save, v=VIDEOS.find(x=>x.id===n);
+const n=b.dataset.save,v=VIDEOS.find(x=>x.id===n);
 if(saved.includes(n)){saved=saved.filter(x=>x!==n);savedVideos=savedVideos.filter(x=>x.id!==n)}
 else{saved=[...saved,n];if(v)savedVideos=[...savedVideos,v]}
 save();renderFeed();renderFollowing()});
@@ -191,24 +199,16 @@ if(io)io.disconnect();
 io=new IntersectionObserver(es=>es.forEach(e=>{
 const slide=e.target,v=VIDEOS.find(x=>x.id===slide.dataset.id);
 if(!v)return;
-if(e.isIntersecting&&!slide.querySelector("iframe")){
-const f=document.createElement("iframe");
-f.src=`https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&mute=${soundOn?0:1}&playsinline=1&rel=0&controls=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&loop=1&playlist=${v.yt}`;
-f.allow="autoplay; encrypted-media; picture-in-picture";f.allowFullscreen=true;
-slide.prepend(f);
-}
+if(e.isIntersecting&&!slide.querySelector("iframe"))slide.prepend(makeIframe(v));
 if(!e.isIntersecting){const f=slide.querySelector("iframe");if(f)f.remove()}
 }),{root:$("feed"),threshold:.65});
 document.querySelectorAll(".slide").forEach(s=>io.observe(s));
 }
 
-function card(v){return `<button class="card" data-go="${v.id}">
-<img src="${esc(v.thumb)}" alt="">
-<span><b class="block">${esc(v.title)}</b><small class="text-white/60">${esc(v.creator)} • ${esc(v.cat)}</small></span></button>`}
+function card(v){return `<button class="card" data-go="${v.id}"><img src="${esc(v.thumb)}" alt=""><span><b class="block">${esc(v.title)}</b><small class="text-white/60">${esc(v.creator)} • ${esc(v.cat)}</small></span></button>`}
 function bindCards(root,source){root.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
 VIDEOS=source;showTab("feed");renderFeed();
 setTimeout(()=>document.querySelector(`[data-id="${b.dataset.go}"]`)?.scrollIntoView(),50)})}
-
 function renderFollowing(){
 $("followingList").innerHTML=savedVideos.length?savedVideos.map(card).join(""):`<p class="text-white/60">Follow a creator or save a video and it will appear here.</p>`;
 bindCards($("followingList"),savedVideos);
@@ -236,14 +236,12 @@ if(t==="search")renderSearch();
 document.querySelectorAll(".tabbtn").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 $("q").oninput=renderSearch;
 $("textBtn").onclick=()=>document.body.classList.toggle("large");
-
-async function enterApp(){
+$("startBtn").onclick=async()=>{
   $("welcome").classList.add("hide");
   setTimeout(()=>$("welcome").remove(),750);
   renderCats();
   await loadVideos();
-}
-$("startBtn").onclick=enterApp;
+};
 </script>
 </body>
 </html>
