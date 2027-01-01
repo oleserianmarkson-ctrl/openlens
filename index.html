@@ -23,9 +23,43 @@
 .card{display:flex;gap:12px;background:#17171f;padding:10px;border-radius:16px;margin-bottom:10px;align-items:center;width:100%;text-align:left;color:#fff;border:0}
 .card img{width:96px;height:64px;object-fit:cover;border-radius:10px}
 body.large{font-size:18px}button{cursor:pointer}
+
+/* Welcome */
+#welcome{position:fixed;inset:0;z-index:100;background:#050508;display:flex;align-items:center;justify-content:center;padding:28px;overflow:hidden;transition:opacity .7s ease,transform .7s ease}
+#welcome.hide{opacity:0;transform:scale(1.04);pointer-events:none}
+.orb{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;animation:drift 9s ease-in-out infinite alternate}
+.orb1{width:320px;height:320px;background:#2563eb;top:-90px;left:-90px}
+.orb2{width:300px;height:300px;background:#9333ea;bottom:-80px;right:-80px;animation-delay:-4s}
+.orb3{width:180px;height:180px;background:#db2777;top:45%;left:55%;opacity:.35}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(45px,35px) scale(1.15)}}
+.wbox{position:relative;z-index:2;max-width:480px;text-align:center}
+.rise{opacity:0;transform:translateY(22px);animation:rise .9s ease forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+.d1{animation-delay:.15s}.d2{animation-delay:.45s}.d3{animation-delay:.85s}.d4{animation-delay:1.2s}
+.lens{width:74px;height:74px;margin:0 auto 22px;border:3px solid #fff;border-radius:50%;display:grid;place-items:center;font-size:30px;animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,255,255,.25)}50%{transform:scale(1.06);box-shadow:0 0 0 18px rgba(255,255,255,0)}}
+#startBtn{margin-top:34px;width:100%;padding:17px;border:0;border-radius:999px;background:#fff;color:#000;font-size:17px;font-weight:800}
+#startBtn:active{transform:scale(.98)}
 </style>
 </head>
 <body>
+
+<div id="welcome">
+  <div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
+  <div class="wbox">
+    <div class="lens rise">◎</div>
+    <div class="rise d1" style="letter-spacing:.35em;font-weight:800;font-size:13px">OPENLENS</div>
+    <h1 class="rise d2" style="font-size:38px;line-height:1.15;font-weight:900;margin:24px 0 18px">
+      Some moments change you.<br>You just have to see them.
+    </h1>
+    <p class="rise d3" style="color:rgba(255,255,255,.78);font-size:16px;line-height:1.65;margin:0">
+      Discover real stories, ideas, and moments from people everywhere.
+      Watch freely, connect genuinely, and share your perspective with the world.
+    </p>
+    <button id="startBtn" class="rise d4">Start Watching →</button>
+  </div>
+</div>
+
 <header class="fixed top-0 left-0 right-0 z-30">
 <div class="flex justify-between items-center px-4 py-3">
 <div><b class="text-xl">OpenLens</b><div class="text-[11px] text-white/70">See life through another lens</div></div>
@@ -151,7 +185,20 @@ if(t==="search")renderSearch();
 document.querySelectorAll(".tabbtn").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 $("q").oninput=renderSearch;
 $("textBtn").onclick=()=>document.body.classList.toggle("large");
-renderCats();renderFeed();
+
+/* Welcome: show once only */
+function enterApp(){
+  localStorage.setItem("ol_welcomed","1");
+  $("welcome").classList.add("hide");
+  setTimeout(()=>$("welcome").remove(),750);
+  renderCats();renderFeed();
+}
+if(localStorage.getItem("ol_welcomed")==="1"){
+  $("welcome").remove();
+  renderCats();renderFeed();
+}else{
+  $("startBtn").onclick=enterApp;
+}
 </script>
 </body>
 </html>
