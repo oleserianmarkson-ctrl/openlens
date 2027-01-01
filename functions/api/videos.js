@@ -1,3 +1,4 @@
+// v2
 export async function onRequestGet(context) {
   const key = context.env.YOUTUBE_API_KEY;
   const queries = [
