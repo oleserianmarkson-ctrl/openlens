@@ -8,12 +8,14 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
-#feed{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}#feed::-webkit-scrollbar{display:none}
+#feed{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#feed::-webkit-scrollbar{display:none}
 .slide{height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;position:relative;background:#111;overflow:hidden}
 .slide iframe,.poster{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+.slide iframe{z-index:1;pointer-events:none}
+.poster{z-index:0}
 .shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.35),transparent 35%,transparent 42%,rgba(0,0,0,.9));pointer-events:none;z-index:2}
-.info{position:absolute;left:14px;right:86px;bottom:94px;z-index:3}
-.actions{position:absolute;right:12px;bottom:104px;z-index:3;display:flex;flex-direction:column;gap:18px;text-align:center}
+.info{position:absolute;left:14px;right:86px;bottom:94px;z-index:3;pointer-events:none}
+.actions{position:absolute;right:12px;bottom:104px;z-index:4;display:flex;flex-direction:column;gap:18px;text-align:center}
 .act{width:50px;height:50px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:21px}
 .act.on{background:#2563eb}.lbl{font-size:10px;font-weight:700;margin-top:3px}
 .chip{padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;border:0;font-weight:700;font-size:13px;white-space:nowrap}
@@ -38,6 +40,7 @@ body.large{font-size:18px}button{cursor:pointer}
 @keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,255,255,.25)}50%{transform:scale(1.06);box-shadow:0 0 0 18px rgba(255,255,255,0)}}
 #startBtn{margin-top:34px;width:100%;padding:17px;border:0;border-radius:999px;background:#fff;color:#000;font-size:17px;font-weight:800}
 #startBtn:active{transform:scale(.98)}
+.soundHint{position:absolute;top:118px;left:50%;transform:translateX(-50%);z-index:4;background:rgba(0,0,0,.55);padding:7px 13px;border-radius:999px;font-size:12px;font-weight:700;pointer-events:none}
 </style>
 </head>
 <body>
@@ -88,6 +91,7 @@ class="w-full p-4 rounded-2xl bg-white/10 border border-white/15 outline-none mb
 <script>
 let VIDEOS=[];
 let searchResults=[];
+let soundOn=false;
 const CATS=["All","Daily Life","Assistive Tech","Advocacy","Invisible Disabilities","Neurodivergent"];
 const QUERIES={"All":"disability accessibility real stories","Daily Life":"disabled daily life vlog","Assistive Tech":"assistive technology accessibility","Advocacy":"disability advocacy","Invisible Disabilities":"invisible disability story","Neurodivergent":"neurodivergent life story"};
 let cat="All";
@@ -128,12 +132,18 @@ $("cats").innerHTML=CATS.map(c=>`<button class="chip ${c===cat?"on":""}" data-ca
 document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{cat=b.dataset.cat;renderCats();loadVideos()});
 }
 
+function ytCmd(iframe,func){
+  if(iframe&&iframe.contentWindow)
+    iframe.contentWindow.postMessage(JSON.stringify({event:"command",func:func,args:""}),"*");
+}
+
 function renderFeed(){
 $("feed").scrollTop=0;
 $("feed").innerHTML=VIDEOS.map(v=>`
 <article class="slide" data-id="${v.id}">
-<img class="poster" src="${esc(v.thumb)}" alt="">
+<img class="poster" loading="lazy" src="${esc(v.thumb)}" alt="">
 <div class="shade"></div>
+${soundOn?"":`<div class="soundHint">🔇 Tap video for sound</div>`}
 <div class="info">
 <div class="text-xs font-bold bg-white text-black inline-block px-2 py-1 rounded-full mb-2">${esc(v.cat)}</div>
 <h2 class="text-xl font-extrabold leading-tight">${esc(v.title)}</h2>
@@ -147,6 +157,20 @@ $("feed").innerHTML=VIDEOS.map(v=>`
 </div>
 </article>`).join("")||`<div class="slide flex items-center justify-center">No videos here yet.</div>`;
 
+document.querySelectorAll(".slide").forEach(slide=>{
+  slide.onclick=e=>{
+    if(e.target.closest("button"))return;
+    const iframe=slide.querySelector("iframe");
+    if(!soundOn){
+      soundOn=true;
+      document.querySelectorAll(".soundHint").forEach(h=>h.remove());
+      ytCmd(iframe,"unMute"); ytCmd(iframe,"playVideo");
+    }else{
+      slide.dataset.paused=slide.dataset.paused==="1"?"0":"1";
+      ytCmd(iframe,slide.dataset.paused==="1"?"pauseVideo":"playVideo");
+    }
+  };
+});
 document.querySelectorAll("[data-follow]").forEach(b=>b.onclick=()=>{
 const n=b.dataset.follow;
 follows=follows.includes(n)?follows.filter(x=>x!==n):[...follows,n];save();renderFeed();renderFollowing()});
@@ -169,12 +193,12 @@ const slide=e.target,v=VIDEOS.find(x=>x.id===slide.dataset.id);
 if(!v)return;
 if(e.isIntersecting&&!slide.querySelector("iframe")){
 const f=document.createElement("iframe");
-f.src=`https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&mute=1&playsinline=1&rel=0&controls=0&modestbranding=1&iv_load_policy=3&loop=1&playlist=${v.yt}`;
+f.src=`https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&mute=${soundOn?0:1}&playsinline=1&rel=0&controls=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&loop=1&playlist=${v.yt}`;
 f.allow="autoplay; encrypted-media; picture-in-picture";f.allowFullscreen=true;
 slide.prepend(f);
 }
 if(!e.isIntersecting){const f=slide.querySelector("iframe");if(f)f.remove()}
-}),{threshold:.65});
+}),{root:$("feed"),threshold:.65});
 document.querySelectorAll(".slide").forEach(s=>io.observe(s));
 }
 
