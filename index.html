@@ -43,7 +43,6 @@ body.large{font-size:18px}button{cursor:pointer}
 .lens{width:74px;height:74px;margin:0 auto 22px;border:3px solid #fff;border-radius:50%;display:grid;place-items:center;font-size:30px;animation:pulse 2.6s ease-in-out infinite}
 @keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,255,255,.25)}50%{transform:scale(1.06);box-shadow:0 0 0 18px rgba(255,255,255,0)}}
 #startBtn{margin-top:34px;width:100%;padding:17px;border:0;border-radius:999px;background:#fff;color:#000;font-size:17px;font-weight:800}
-.soundHint{position:absolute;top:118px;left:50%;transform:translateX(-50%);z-index:4;background:rgba(0,0,0,.6);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:800;pointer-events:none;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -85,7 +84,7 @@ body.large{font-size:18px}button{cursor:pointer}
 </div></nav>
 
 <script>
-let VIDEOS=[],searchResults=[],soundOn=false,cat="All";
+let VIDEOS=[],searchResults=[],soundOn=true,cat="All";
 const CATS=["All","Daily Life","Assistive Tech","Advocacy","Invisible Disabilities","Neurodivergent"];
 const QUERIES={"All":"disability accessibility real stories","Daily Life":"disabled daily life vlog","Assistive Tech":"assistive technology accessibility","Advocacy":"disability advocacy","Invisible Disabilities":"invisible disability story","Neurodivergent":"neurodivergent life story"};
 let follows=JSON.parse(localStorage.getItem("ol_follows")||"[]");
@@ -108,7 +107,6 @@ async function fetchVideos(query){
     thumb:(it.snippet.thumbnails&&(it.snippet.thumbnails.high||it.snippet.thumbnails.medium||it.snippet.thumbnails.default)||{}).url||`https://img.youtube.com/vi/${it.id.videoId}/hqdefault.jpg`
   }));
 }
-
 async function loadVideos(){
   $("feed").innerHTML=`<div class="slide flex items-center justify-center">Loading videos...</div>`;
   try{
@@ -116,132 +114,4 @@ async function loadVideos(){
     if(!VIDEOS.length)throw new Error("empty");
     renderFeed();
   }catch(e){
-    $("feed").innerHTML=`<div class="slide flex items-center justify-center" style="padding:24px;text-align:center">Videos could not load. Check connection and try again.</div>`;
-  }
-}
-
-function renderCats(){
-$("cats").innerHTML=CATS.map(c=>`<button class="chip ${c===cat?"on":""}" data-cat="${c}">${c}</button>`).join("");
-document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{cat=b.dataset.cat;renderCats();loadVideos()});
-}
-
-function makeIframe(v){
-  const f=document.createElement("iframe");
-  f.src=`https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&mute=${soundOn?0:1}&playsinline=1&rel=0&controls=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&loop=1&playlist=${v.yt}`;
-  f.allow="autoplay; encrypted-media; picture-in-picture";
-  f.allowFullscreen=true;
-  return f;
-}
-function ytCmd(iframe,func){
-  if(iframe&&iframe.contentWindow)iframe.contentWindow.postMessage(JSON.stringify({event:"command",func:func,args:""}),"*");
-}
-
-function renderFeed(){
-$("feed").scrollTop=0;
-$("feed").innerHTML=VIDEOS.map(v=>`
-<article class="slide" data-id="${v.id}">
-<img class="poster" loading="lazy" src="${esc(v.thumb)}" alt="">
-<div class="shade"></div>
-${soundOn?"":`<div class="soundHint">🔇 Tap video for sound</div>`}
-<div class="info">
-<div class="creator">@${esc(v.creator)}</div>
-<h2>${esc(v.title)}</h2>
-${v.desc?`<div class="desc">${esc(v.desc)}</div><button class="readMore">Read more</button>`:""}
-</div>
-<div class="actions">
-<div><button class="act ${follows.includes(v.creator)?"on":""}" data-follow="${esc(v.creator)}">${follows.includes(v.creator)?"✓":"+"}</button><div class="lbl">Follow</div></div>
-<div><button class="act ${saved.includes(v.id)?"on":""}" data-save="${v.id}">🔖</button><div class="lbl">Save</div></div>
-<div><button class="act" data-share="1">↗</button><div class="lbl">Share</div></div>
-</div>
-</article>`).join("")||`<div class="slide flex items-center justify-center">No videos here yet.</div>`;
-
-document.querySelectorAll(".readMore").forEach(b=>b.onclick=e=>{
-  e.stopPropagation();
-  const d=b.previousElementSibling;
-  d.classList.toggle("open");
-  b.textContent=d.classList.contains("open")?"Show less":"Read more";
-});
-
-document.querySelectorAll(".slide").forEach(slide=>{
-  slide.onclick=e=>{
-    if(e.target.closest("button")||e.target.closest(".desc"))return;
-    const v=VIDEOS.find(x=>x.id===slide.dataset.id);
-    let iframe=slide.querySelector("iframe");
-    if(!soundOn){
-      soundOn=true;
-      document.querySelectorAll(".soundHint").forEach(h=>h.remove());
-      if(iframe)iframe.remove();
-      slide.prepend(makeIframe(v));
-    }else{
-      slide.dataset.paused=slide.dataset.paused==="1"?"0":"1";
-      ytCmd(iframe,slide.dataset.paused==="1"?"pauseVideo":"playVideo");
-    }
-  };
-});
-
-document.querySelectorAll("[data-follow]").forEach(b=>b.onclick=()=>{
-const n=b.dataset.follow;
-follows=follows.includes(n)?follows.filter(x=>x!==n):[...follows,n];save();renderFeed();renderFollowing()});
-document.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>{
-const n=b.dataset.save,v=VIDEOS.find(x=>x.id===n);
-if(saved.includes(n)){saved=saved.filter(x=>x!==n);savedVideos=savedVideos.filter(x=>x.id!==n)}
-else{saved=[...saved,n];if(v)savedVideos=[...savedVideos,v]}
-save();renderFeed();renderFollowing()});
-document.querySelectorAll("[data-share]").forEach(b=>b.onclick=async()=>{
-const url=location.href;
-if(navigator.share)await navigator.share({title:"OpenLens",url});else{await navigator.clipboard.writeText(url);alert("Link copied")}});
-observe();
-}
-
-let io;
-function observe(){
-if(io)io.disconnect();
-io=new IntersectionObserver(es=>es.forEach(e=>{
-const slide=e.target,v=VIDEOS.find(x=>x.id===slide.dataset.id);
-if(!v)return;
-if(e.isIntersecting&&!slide.querySelector("iframe"))slide.prepend(makeIframe(v));
-if(!e.isIntersecting){const f=slide.querySelector("iframe");if(f)f.remove()}
-}),{root:$("feed"),threshold:.65});
-document.querySelectorAll(".slide").forEach(s=>io.observe(s));
-}
-
-function card(v){return `<button class="card" data-go="${v.id}"><img src="${esc(v.thumb)}" alt=""><span><b class="block">${esc(v.title)}</b><small class="text-white/60">${esc(v.creator)} • ${esc(v.cat)}</small></span></button>`}
-function bindCards(root,source){root.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
-VIDEOS=source;showTab("feed");renderFeed();
-setTimeout(()=>document.querySelector(`[data-id="${b.dataset.go}"]`)?.scrollIntoView(),50)})}
-function renderFollowing(){
-$("followingList").innerHTML=savedVideos.length?savedVideos.map(card).join(""):`<p class="text-white/60">Follow a creator or save a video and it will appear here.</p>`;
-bindCards($("followingList"),savedVideos);
-}
-let searchTimer;
-function renderSearch(){
-clearTimeout(searchTimer);
-const q=$("q").value.trim();
-if(!q){$("searchList").innerHTML=`<p class="text-white/60">Type to search.</p>`;return}
-$("searchList").innerHTML=`<p class="text-white/60">Searching...</p>`;
-searchTimer=setTimeout(async()=>{
-  try{searchResults=await fetchVideos(q);
-  $("searchList").innerHTML=searchResults.length?searchResults.map(card).join(""):`<p class="text-white/60">No results found.</p>`;
-  bindCards($("searchList"),searchResults);
-  }catch(e){$("searchList").innerHTML=`<p class="text-white/60">Search failed. Try again.</p>`}
-},600);
-}
-function showTab(t){
-document.querySelectorAll(".tabbtn").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
-$("page-following").classList.toggle("open",t==="following");
-$("page-search").classList.toggle("open",t==="search");
-if(t==="following")renderFollowing();
-if(t==="search")renderSearch();
-}
-document.querySelectorAll(".tabbtn").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
-$("q").oninput=renderSearch;
-$("textBtn").onclick=()=>document.body.classList.toggle("large");
-$("startBtn").onclick=async()=>{
-  $("welcome").classList.add("hide");
-  setTimeout(()=>$("welcome").remove(),750);
-  renderCats();
-  await loadVideos();
-};
-</script>
-</body>
-</html>
+    $("feed").innerHTML=`<div class="slide flex items-center justify-center" style="padding:24px;text-align:center">Videos could not
