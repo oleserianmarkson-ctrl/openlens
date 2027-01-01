@@ -1,6 +1,6 @@
-// v3 debug
+// v4
 export async function onRequestGet(context) {
-  const key = context.env.YOUTUBE_API_KEY;
+  const key = context.env["`YOUTUBE_API_KEY`"];
   const url = "https://www.googleapis.com/youtube/v3/search?" + new URLSearchParams({
     part: "snippet", type: "video",
     q: "emotional disability success story",
