@@ -2,31 +2,37 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>OpenLens</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden;position:fixed;inset:0}
 #welcome{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 20% 10%,#1d4ed8,transparent 45%),radial-gradient(circle at 85% 90%,#7e22ce,transparent 45%),#050508;display:flex;align-items:center;justify-content:center;padding:28px;text-align:center}
 .wbox{max-width:480px}.lens{width:74px;height:74px;margin:0 auto 22px;border:3px solid #fff;border-radius:50%;display:grid;place-items:center;font-size:30px}
 .brand{letter-spacing:.35em;font-weight:800;font-size:13px}
 h1{font-size:38px;line-height:1.15;margin:24px 0 18px}
 .sub{color:rgba(255,255,255,.8);font-size:16px;line-height:1.65}
 #startBtn{margin-top:34px;width:100%;padding:17px;border:0;border-radius:999px;background:#fff;color:#000;font-size:17px;font-weight:800}
-header{position:fixed;top:0;left:0;right:0;z-index:30;padding:12px 16px 8px}
+header{position:fixed;top:0;left:0;right:0;z-index:30;padding:12px 16px 8px;pointer-events:none}
+header button{pointer-events:auto}
 .top{display:flex;justify-content:space-between;align-items:center}
 .logo{font-size:20px;font-weight:800}.tag{font-size:11px;color:rgba(255,255,255,.7)}
 #cats{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
 .chip{padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;border:0;font-weight:700;font-size:13px;white-space:nowrap}
 .chip.on{background:#fff;color:#000}
-#feed{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
-.slide{height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;position:relative;background:#111;overflow:hidden}
+#feed{position:fixed;inset:0;overflow:hidden;touch-action:none;background:#000}
+#track{height:100%;will-change:transform;transition:transform .38s cubic-bezier(.22,.9,.28,1)}
+#track.dragging{transition:none}
+.slide{height:100%;position:relative;background:#111;overflow:hidden;flex-shrink:0}
 .slide iframe,.poster{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
-.slide iframe{z-index:1;pointer-events:none}
+.slide iframe{z-index:1;pointer-events:none;opacity:0;transition:opacity .25s}
+.slide.live iframe{opacity:1}
 .shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.3),transparent 30%,transparent 62%,rgba(0,0,0,.75));z-index:2;pointer-events:none}
 .info{position:absolute;left:12px;right:78px;bottom:86px;z-index:3;max-width:78%}
 .creator{font-size:13px;font-weight:700;text-shadow:0 1px 4px #000}
 .info h2{font-size:15px;line-height:1.3;margin:5px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 4px #000}
-.desc{display:none;font-size:13px;line-height:1.45;max-height:32dvh;overflow-y:auto}
+.desc{display:none;font-size:13px;line-height:1.45;max-height:32dvh;overflow-y:auto;touch-action:pan-y}
 .desc.open{display:block}
 .readMore{background:none;border:0;color:#fff;font-weight:800;padding:4px 0}
 .actions{position:absolute;right:10px;bottom:96px;z-index:4;display:flex;flex-direction:column;gap:16px;text-align:center}
@@ -40,7 +46,7 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(0,0,0,.92)
 .card{display:flex;gap:12px;background:#17171f;padding:10px;border-radius:16px;margin-bottom:10px;align-items:center;width:100%;text-align:left;color:#fff;border:0}
 .card img{width:96px;height:64px;object-fit:cover;border-radius:10px}
 #q{width:100%;padding:16px;border-radius:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:#fff;margin-bottom:16px}
-.center{height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+.center{height:100%;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
 </style>
 </head>
 <body>
@@ -59,7 +65,7 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(0,0,0,.92)
 <div id="cats"></div>
 </header>
 
-<main id="feed"></main>
+<main id="feed"><div id="track"></div></main>
 
 <section id="page-following" class="page"><h2>Following</h2><p style="color:#aaa">Creators you follow and videos you saved.</p><div id="followingList"></div></section>
 
@@ -74,51 +80,104 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(0,0,0,.92)
 </nav>
 
 <script>
-var VIDEOS=[],searchResults=[],cat="All";
+var VIDEOS=[],searchResults=[],cat="All",activeIndex=0;
 var CATS=["All","Daily Life","Assistive Tech","Advocacy","Invisible Disabilities","Neurodivergent"];
-var QUERIES={"All":"disability accessibility real stories","Daily Life":"disabled daily life vlog","Assistive Tech":"assistive technology accessibility","Advocacy":"disability advocacy","Invisible Disabilities":"invisible disability story","Neurodivergent":"neurodivergent life story"};
+var QUERIES={
+"All":["disability Kenya real story","blind person daily life Africa","wheelchair life Kenya","deaf community Kenya story","disabled entrepreneur Africa","accessibility Kenya","disability inclusion Africa","living with disability story"],
+"Daily Life":["disabled daily life vlog","wheelchair daily routine","blind daily life vlog","deaf daily life","amputee daily life","chronic illness daily life"],
+"Assistive Tech":["assistive technology Africa","screen reader blind tech","wheelchair technology","hearing aid technology","prosthetic leg technology","accessibility app blind"],
+"Advocacy":["disability advocacy Kenya","disability rights Africa","inclusion advocacy disabled","accessible city advocacy"],
+"Invisible Disabilities":["invisible disability story","chronic pain story","living with lupus story","epilepsy life story","mental health disability story"],
+"Neurodivergent":["autism adult life story","ADHD daily life","neurodivergent story","dyslexia life story","autistic creator vlog"]
+};
 var follows=JSON.parse(localStorage.getItem("ol_follows")||"[]");
 var saved=JSON.parse(localStorage.getItem("ol_saved")||"[]");
 var savedVideos=JSON.parse(localStorage.getItem("ol_saved_videos")||"[]");
+var seen=JSON.parse(localStorage.getItem("ol_seen")||"[]");
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function decode(s){var t=document.createElement("textarea");t.innerHTML=s||"";return t.value}
 function saveAll(){localStorage.setItem("ol_follows",JSON.stringify(follows));localStorage.setItem("ol_saved",JSON.stringify(saved));localStorage.setItem("ol_saved_videos",JSON.stringify(savedVideos))}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 
 function fetchVideos(query){
-  return fetch("/api/videos?q="+encodeURIComponent(query)).then(function(r){return r.json()}).then(function(data){
+  return fetch("/api/videos?q="+encodeURIComponent(query)+"&t="+Date.now()).then(function(r){return r.json()}).then(function(data){
     return (data.items||[]).filter(function(it){return it.id&&it.id.videoId}).map(function(it){
       var th=it.snippet.thumbnails||{};
       var pic=(th.high||th.medium||th.default||{}).url||("https://img.youtube.com/vi/"+it.id.videoId+"/hqdefault.jpg");
-      return {id:it.id.videoId,title:decode(it.snippet.title),creator:decode(it.snippet.channelTitle),cat:cat,desc:decode(it.snippet.description||""),thumb:pic};
+      return {id:it.id.videoId,title:decode(it.snippet.title),creator:decode(it.snippet.channelTitle),desc:decode(it.snippet.description||""),thumb:pic};
     });
   });
 }
 function loadVideos(){
-  $("feed").innerHTML='<div class="slide center">Loading videos...</div>';
-  fetchVideos(QUERIES[cat]||cat).then(function(v){
-    VIDEOS=v;
-    if(!VIDEOS.length)throw new Error("empty");
+  $("track").style.transform="translateY(0)";
+  $("track").innerHTML='<div class="slide center">Loading fresh videos...</div>';
+  var qs=shuffle(QUERIES[cat]||[cat]).slice(0,3);
+  Promise.all(qs.map(function(q){return fetchVideos(q).catch(function(){return[]})})).then(function(groups){
+    var all=[],ids={};
+    groups.forEach(function(g){g.forEach(function(v){if(!ids[v.id]){ids[v.id]=1;all.push(v)}})});
+    if(!all.length)throw new Error("empty");
+    all=shuffle(all);
+    VIDEOS=all.filter(function(v){return seen.indexOf(v.id)===-1}).concat(all.filter(function(v){return seen.indexOf(v.id)>-1}));
+    seen=VIDEOS.map(function(v){return v.id}).concat(seen).slice(0,300);
+    localStorage.setItem("ol_seen",JSON.stringify(seen));
     renderFeed();
   }).catch(function(){
-    $("feed").innerHTML='<div class="slide center">Videos could not load. Check connection and try again.</div>';
+    $("track").innerHTML='<div class="slide center">Videos could not load. Check connection and try again.</div>';
   });
 }
 function renderCats(){
   $("cats").innerHTML=CATS.map(function(c){return '<button class="chip'+(c===cat?' on':'')+'" onclick="setCat(\''+c+'\')">'+c+'</button>'}).join("");
 }
 function setCat(c){cat=c;renderCats();loadVideos()}
-function makeIframe(v){
-  var f=document.createElement("iframe");
-  f.src="https://www.youtube-nocookie.com/embed/"+v.id+"?autoplay=1&mute=0&playsinline=1&rel=0&controls=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&loop=1&playlist="+v.id;
+function ytCmd(f,func,args){if(f&&f.contentWindow)f.contentWindow.postMessage(JSON.stringify({event:"command",func:func,args:args||""}),"*")}
+
+function ensureIframe(slide){
+  var f=slide.querySelector("iframe");
+  if(f)return f;
+  var v=VIDEOS[Number(slide.dataset.index)];
+  f=document.createElement("iframe");
+  f.src="https://www.youtube-nocookie.com/embed/"+v.id+"?autoplay=1&mute=1&playsinline=1&rel=0&controls=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&loop=1&playlist="+v.id;
   f.allow="autoplay; encrypted-media; picture-in-picture";
+  f.onload=function(){if(Number(slide.dataset.index)===activeIndex)activate(slide)};
+  slide.prepend(f);
   return f;
 }
-function ytCmd(f,func){if(f&&f.contentWindow)f.contentWindow.postMessage(JSON.stringify({event:"command",func:func,args:""}),"*")}
+function activate(slide){
+  var f=ensureIframe(slide);
+  slide.classList.add("live");
+  slide.dataset.paused="0";
+  ytCmd(f,"seekTo",[0,true]);ytCmd(f,"unMute");ytCmd(f,"setVolume",[100]);ytCmd(f,"playVideo");
+}
+function deactivate(slide){
+  var f=slide.querySelector("iframe");
+  slide.classList.remove("live");
+  if(f){ytCmd(f,"mute");ytCmd(f,"pauseVideo")}
+}
+function preloadAround(index){
+  [index+1,index-1].forEach(function(i){
+    var s=document.querySelector('.slide[data-index="'+i+'"]');
+    if(s)ensureIframe(s);
+  });
+  document.querySelectorAll(".slide[data-index]").forEach(function(s){
+    if(Math.abs(Number(s.dataset.index)-index)>1){var f=s.querySelector("iframe");if(f)f.remove();s.classList.remove("live")}
+  });
+}
+function goTo(index){
+  index=Math.max(0,Math.min(VIDEOS.length-1,index));
+  var old=document.querySelector('.slide[data-index="'+activeIndex+'"]');
+  if(old&&index!==activeIndex)deactivate(old);
+  activeIndex=index;
+  $("track").classList.remove("dragging");
+  $("track").style.transform="translateY("+(-index*100)+"%)";
+  var slide=document.querySelector('.slide[data-index="'+index+'"]');
+  if(slide){activate(slide);preloadAround(index)}
+}
+
 function renderFeed(){
-  $("feed").scrollTop=0;
-  $("feed").innerHTML=VIDEOS.map(function(v){
-    return '<article class="slide" data-id="'+v.id+'" onclick="tapSlide(event,this)">'
+  activeIndex=0;
+  $("track").innerHTML=VIDEOS.map(function(v,i){
+    return '<article class="slide" data-index="'+i+'" data-id="'+v.id+'">'
     +'<img class="poster" loading="lazy" src="'+esc(v.thumb)+'">'
     +'<div class="shade"></div>'
     +'<div class="info"><div class="creator">@'+esc(v.creator)+'</div><h2>'+esc(v.title)+'</h2>'
@@ -129,47 +188,70 @@ function renderFeed(){
     +'<div><button class="act" onclick="shareApp(event)">&#8599;</button><div class="lbl">Share</div></div>'
     +'</div></article>';
   }).join("");
-  observe();
-}
-function tapSlide(e,slide){
-  if(e.target.closest("button")||e.target.closest(".desc"))return;
-  var f=slide.querySelector("iframe");
-  slide.dataset.paused=slide.dataset.paused==="1"?"0":"1";
-  ytCmd(f,slide.dataset.paused==="1"?"pauseVideo":"playVideo");
+  goTo(0);
 }
 function toggleDesc(e,b){e.stopPropagation();var d=b.previousElementSibling;d.classList.toggle("open");b.textContent=d.classList.contains("open")?"Show less":"Read more"}
-function toggleFollow(e,n){e.stopPropagation();follows=follows.indexOf(n)>-1?follows.filter(function(x){return x!==n}):follows.concat([n]);saveAll();renderFeed()}
+function toggleFollow(e,n){e.stopPropagation();follows=follows.indexOf(n)>-1?follows.filter(function(x){return x!==n}):follows.concat([n]);saveAll();var i=activeIndex;renderFeed();goTo(i)}
 function toggleSave(e,id){
   e.stopPropagation();
   var v=VIDEOS.filter(function(x){return x.id===id})[0];
   if(saved.indexOf(id)>-1){saved=saved.filter(function(x){return x!==id});savedVideos=savedVideos.filter(function(x){return x.id!==id})}
   else{saved=saved.concat([id]);if(v)savedVideos=savedVideos.concat([v])}
-  saveAll();renderFeed();
+  saveAll();var i=activeIndex;renderFeed();goTo(i);
 }
 function shareApp(e){
   e.stopPropagation();
   if(navigator.share)navigator.share({title:"OpenLens",url:location.href});
   else if(navigator.clipboard)navigator.clipboard.writeText(location.href).then(function(){alert("Link copied")});
 }
-var io;
-function observe(){
-  if(io)io.disconnect();
-  io=new IntersectionObserver(function(entries){
-    entries.forEach(function(en){
-      var slide=en.target;
-      var v=VIDEOS.filter(function(x){return x.id===slide.dataset.id})[0];
-      if(!v)return;
-      if(en.isIntersecting&&!slide.querySelector("iframe"))slide.prepend(makeIframe(v));
-      if(!en.isIntersecting){var f=slide.querySelector("iframe");if(f)f.remove()}
-    });
-  },{root:$("feed"),threshold:.65});
-  document.querySelectorAll(".slide").forEach(function(s){io.observe(s)});
-}
+
+/* TikTok-style finger paging */
+var startY=0,startX=0,startT=0,dragging=false,moved=false;
+$("feed").addEventListener("touchstart",function(e){
+  if(e.target.closest("button")||e.target.closest(".desc.open"))return;
+  startY=e.touches[0].clientY;startX=e.touches[0].clientX;startT=Date.now();dragging=true;moved=false;
+  $("track").classList.add("dragging");
+},{passive:true});
+$("feed").addEventListener("touchmove",function(e){
+  if(!dragging)return;
+  var dy=e.touches[0].clientY-startY;
+  var dx=e.touches[0].clientX-startX;
+  if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dy)<12)return;
+  if(Math.abs(dy)>6)moved=true;
+  if((activeIndex===0&&dy>0)||(activeIndex===VIDEOS.length-1&&dy<0))dy=dy*0.35;
+  $("track").style.transform="translateY(calc("+(-activeIndex*100)+"% + "+dy+"px))";
+  e.preventDefault();
+},{passive:false});
+$("feed").addEventListener("touchend",function(e){
+  if(!dragging)return;
+  dragging=false;
+  var dy=e.changedTouches[0].clientY-startY;
+  var dt=Date.now()-startT;
+  var fast=Math.abs(dy)>35&&dt<280;
+  if(!moved){
+    var slide=document.querySelector('.slide[data-index="'+activeIndex+'"]');
+    if(slide&&!e.target.closest("button")){
+      var f=slide.querySelector("iframe");
+      slide.dataset.paused=slide.dataset.paused==="1"?"0":"1";
+      ytCmd(f,slide.dataset.paused==="1"?"pauseVideo":"playVideo");
+    }
+    goTo(activeIndex);return;
+  }
+  if(dy<-55||(fast&&dy<0))goTo(activeIndex+1);
+  else if(dy>55||(fast&&dy>0))goTo(activeIndex-1);
+  else goTo(activeIndex);
+});
+var wheelLock=false;
+$("feed").addEventListener("wheel",function(e){
+  if(wheelLock)return;wheelLock=true;
+  goTo(activeIndex+(e.deltaY>0?1:-1));
+  setTimeout(function(){wheelLock=false},500);
+},{passive:true});
+
 function card(v){return '<button class="card" onclick="goVideo(\''+v.id+'\')"><img src="'+esc(v.thumb)+'"><span><b>'+esc(v.title)+'</b><br><small style="color:#aaa">'+esc(v.creator)+'</small></span></button>'}
 function goVideo(id){
-  var all=savedVideos.concat(searchResults);
-  var v=all.filter(function(x){return x.id===id})[0];
-  if(v&&VIDEOS.indexOf(v)===-1)VIDEOS=[v].concat(VIDEOS);
+  var v=savedVideos.concat(searchResults).filter(function(x){return x.id===id})[0];
+  if(v&&!VIDEOS.some(function(x){return x.id===id}))VIDEOS=[v].concat(VIDEOS);
   showTab("feed");renderFeed();
 }
 function renderFollowing(){
